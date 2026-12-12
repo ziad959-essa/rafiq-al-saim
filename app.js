@@ -1,8 +1,8 @@
 /* ضع رابط Supabase ومفتاح anon هنا بعد إعداد الجداول وسياسات RLS.
    لا تضع service_role في المتصفح. الجداول: users(full_name,age,created_at),
    suggestions(full_name,type,message), lessons(title,teacher_id,hijri_month,hijri_day,week,video_url,summary). */
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://kdcsqpeoxweglofnxwii.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_FO6NbKsMWvqYy-7PpXUHpA_3RR3Wzp6";
 /* بيانات دخول العرض التجريبي فقط. المصادقة الآمنة تتطلب خادماً موثوقاً. */
 const ADMIN_USERNAME = "admin";
 const ADMIN_PASSWORD = "ChangeMe-Now";
