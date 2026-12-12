@@ -248,3 +248,10 @@ body.light-mode #page-home .time-companion-card{background:linear-gradient(145de
 .surah-reciter-row .select-label{min-width:min(100%,290px);color:var(--text);font-size:12px;font-weight:600}
 .surah-reciter-row .surah-audio-actions{padding-bottom:0}
 @media(max-width:520px){.quran-plan-heading h2{font-size:33px}.quran-audio-intro{align-items:flex-start;padding:11px}.quran-audio-illustration{width:58px;height:58px;flex-basis:58px}.quran-audio-illustration svg{width:48px;height:44px}.quran-audio-intro h2{font-size:20px}.surah-reciter-row{align-items:stretch;flex-direction:column}.surah-reciter-row .select-label{min-width:0}.surah-reciter-row .surah-audio-actions .secondary-button{width:100%}}
+.admin-auth-message{color:#ff9b9b!important;font-size:12px!important;font-weight:600;line-height:1.8}
+#adminAuthMessage[hidden]{display:none}
+body.light-mode .admin-auth-message{color:#a53636!important}
+.admin-dashboard-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.admin-dashboard-header .admin-warning{flex:1;margin:0}
+.admin-dashboard-header .secondary-button{flex:none;white-space:nowrap}
+@media(max-width:520px){.admin-dashboard-header{align-items:stretch;flex-direction:column}.admin-dashboard-header .secondary-button{width:100%}}

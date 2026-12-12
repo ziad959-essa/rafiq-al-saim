@@ -3,9 +3,6 @@
    suggestions(full_name,type,message), lessons(title,teacher_id,hijri_month,hijri_day,week,video_url,summary). */
 const SUPABASE_URL = "https://kdcsqpeoxweglofnxwii.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_FO6NbKsMWvqYy-7PpXUHpA_3RR3Wzp6";
-/* بيانات دخول العرض التجريبي فقط. المصادقة الآمنة تتطلب خادماً موثوقاً. */
-const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "ChangeMe-Now";
 const K = {
   user:"rafiq.user.v1", theme:"rafiq.theme.v1", done:"rafiq.done.v1", counts:"rafiq.adhkar.v1",
   reflections:"rafiq.reflections.v1", suggestions:"rafiq.suggestions.v1", lessons:"rafiq.lessons.v1",
@@ -23,7 +20,7 @@ const MONTHS = ["محرم","صفر","ربيع الأول","ربيع الآخر",
 const MONTH_EN = {7:"Rajab",8:"Sha'ban",9:"Ramadan"};
 const TASK_SCHEDULE = {"adhkar-morning":300,quran:420,deed:600,lesson:720,"adhkar-after-prayer":780,"adhkar-evening":1020,"adhkar-sleep":1320};
 const PRAYERS = [["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
-let db = null, adhkarTab = "morning", prayerList = [], ytPromise = null, installPrompt = null, lastTimeAdhkarCategory = null, lastTimePrayerStatusKey = null, prayerReminderStatus = "", prayerReminderTimer = null;
+let db = null, adminUser = null, adhkarTab = "morning", prayerList = [], ytPromise = null, installPrompt = null, lastTimeAdhkarCategory = null, lastTimePrayerStatusKey = null, prayerReminderStatus = "", prayerReminderTimer = null;
 let quranPlanRequest = 0, surahRequest = 0, surahAudioRequest = 0, dailyPageRequest = 0, tafsirRequest = 0, dailyAudioRequest = 0, dailyAudioLoading = false, dailyAudioContext = null, dailyAudioSources = [], dailyAudioBufferController = null, dailyAudioWebPlayback = false;
 let dailyPageAyahs = [], dailyPageLoadedNumber = 0, dailyAudioPages = [], dailyAudioPlaylist = [], dailyAudioIndex = 0;
 
@@ -115,7 +112,7 @@ function updateDates(){
   $("#countdownCaption").textContent=h?.month===9?"رمضان كريم، تقبّل الله طاعتك":"يوم حتى بداية الشهر المبارك تقريباً";
 }
 function setTheme(){const light=!document.body.classList.contains("light-mode");document.body.classList.toggle("light-mode",light);put(K.theme,light?"light":"dark");$("#themeIcon").textContent=light?"☾":"☼"}
-function nav(page){const el=$(`#page-${page}`);if(!el)return;$$(".page").forEach(x=>x.classList.toggle("active",x===el));$$("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="lessons")renderLessons();if(page==="adhkar"){adhkarTab=currentAdhkarCategory();if(adhkarTab==="after-prayer"){put(K.afterPrayer,currentPrayerInfo().key);$("#afterPrayerSelect").value=currentPrayerInfo().key}renderAdhkar()}if(page==="quran")updateQuranPortion();if(page==="reflection")renderReflection();if(page==="achievements")updateProgress();if(page==="suggestions")renderSuggestions();if(page==="admin"&&!$("#adminDashboard").hidden)renderAdmin()}
+function nav(page){const el=$(`#page-${page}`);if(!el)return;$$(".page").forEach(x=>x.classList.toggle("active",x===el));$$("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===page));window.scrollTo({top:0,behavior:"smooth"});if(page==="lessons")renderLessons();if(page==="adhkar"){adhkarTab=currentAdhkarCategory();if(adhkarTab==="after-prayer"){put(K.afterPrayer,currentPrayerInfo().key);$("#afterPrayerSelect").value=currentPrayerInfo().key}renderAdhkar()}if(page==="quran")updateQuranPortion();if(page==="reflection")renderReflection();if(page==="achievements")updateProgress();if(page==="suggestions")renderSuggestions();if(page==="admin"&&!$("#adminDashboard").hidden&&adminUser)void refreshAdminDashboard()}
 function renderTeachers(){ $("#scholarCards").innerHTML=D.teachers.map(t=>`<article class="scholar-card" data-teacher-card="${t.id}" role="button" tabindex="0"><img src="${esc(t.image)}" alt="${esc(t.name)}" loading="lazy"><div class="scholar-info"><h3>${esc(t.name)}</h3><p>${esc(t.role)}</p></div><span class="scholar-link">←</span></article>`).join("")}
 function progressDays(){
   const today=new Date(),start=new Date(today.getFullYear(),today.getMonth(),today.getDate()-((today.getDay()+6)%7)),all=get(K.done,{});
@@ -796,9 +793,65 @@ async function prayerTimes(city="Cairo",country="Egypt",coords=null){
 function parseTime(t){const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:0}
 function prayerTick(){if(!prayerList.length){updateTimeCompanion();return}const now=new Date(),minute=now.getHours()*60+now.getMinutes();let next=prayerList.find(x=>x.min>minute),offset=0;if(!next){next=prayerList[0];offset=1}const target=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset,Math.floor(next.min/60),next.min%60),s=Math.max(0,Math.floor((target-now)/1000)),hh=String(Math.floor(s/3600)).padStart(2,"0"),mm=String(Math.floor(s%3600/60)).padStart(2,"0"),ss=String(s%60).padStart(2,"0");$("#nextPrayerLabel").textContent=`الصلاة القادمة: ${next.name}`;$("#nextPrayerTimer").textContent=`${hh}:${mm}:${ss}`;$$(".prayer-time").forEach(x=>x.classList.toggle("next",x.dataset.prayer===next.name));updateTimeCompanion()}
 function connectDB(){if(!SUPABASE_URL||!SUPABASE_ANON_KEY)return;if(!window.supabase?.createClient){toast("تعذر تحميل مكتبة Supabase.");return}db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)}
+function setAdminAuthMessage(message){
+ const messageNode=$("#adminAuthMessage");messageNode.textContent=message;messageNode.hidden=!message
+}
+async function getVerifiedAdminUser(){
+ if(!db)return {user:null,reason:"unavailable"};
+ const {data,error}=await db.auth.getUser();
+ if(error){console.error("Supabase admin auth verification failed",error);return {user:null,reason:"verification"}}
+ if(!data.user)return {user:null,reason:"signed-out"};
+ if(data.user.app_metadata?.role!=="admin")return {user:null,reason:"not-admin"};
+ return {user:data.user,reason:null}
+}
+async function requireAdminAccess(){
+ let result;
+ try{result=await getVerifiedAdminUser()}
+ catch(error){console.error("Supabase admin auth verification failed",error);result={user:null,reason:"verification"}}
+ if(result.user){adminUser=result.user;return true}
+ adminUser=null;$("#adminDashboard").hidden=true;$("#adminLogin").hidden=false;
+ if(result.reason==="not-admin"&&db){
+  try{const {error}=await db.auth.signOut();if(error)console.error("Supabase unauthorized session sign-out failed",error)}
+  catch(error){console.error("Supabase unauthorized session sign-out failed",error)}
+ }
+ const messages={
+  unavailable:"تعذر الاتصال بخدمة المصادقة في Supabase. تحقق من الإعدادات ثم أعد المحاولة.",
+  verification:"تعذر التحقق من الحساب لدى Supabase. تحقق من الاتصال ثم أعد المحاولة.",
+  "signed-out":"انتهت جلسة الدخول. سجّل الدخول مرة أخرى.",
+  "not-admin":"تم تسجيل الدخول، لكن هذا الحساب لا يحمل صلاحية الأدمن."
+ };
+ setAdminAuthMessage(messages[result.reason]||"تعذر التحقق من صلاحية الأدمن.");
+ return false
+}
+function showAdminDashboard(){
+ $("#adminLogin").hidden=true;$("#adminDashboard").hidden=false;setAdminAuthMessage("");renderAdmin()
+}
+async function refreshAdminDashboard(){
+ $("#adminDashboard").hidden=true;
+ if(await requireAdminAccess()){showAdminDashboard()}
+}
+async function restoreAdminSession(){
+ if(!db)return;
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error)throw error;
+  if(!data.session)return;
+  if(await requireAdminAccess())showAdminDashboard()
+ }catch(error){console.error("Supabase admin session restore failed",error);setAdminAuthMessage("تعذر التحقق من جلسة الأدمن. سجّل الدخول مجدداً.")}
+}
+async function logoutAdmin(){
+ const button=$("#adminLogoutButton");button.disabled=true;adminUser=null;$("#adminDashboard").hidden=true;$("#adminLogin").hidden=false;
+ try{
+  if(!db)throw Error("Supabase is unavailable");
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+  $("#adminLoginForm").reset();setAdminAuthMessage("تم تسجيل الخروج من لوحة الأدمن.")
+ }catch(error){console.error("Supabase admin sign-out failed",error);setAdminAuthMessage("تم إخفاء لوحة الأدمن، لكن تعذر تأكيد تسجيل الخروج من Supabase. تحقق من الاتصال وأعد المحاولة.")}
+ finally{button.disabled=false}
+}
 async function addToDB(table,row){if(!db)return false;const {error}=await db.from(table).insert(row);if(error){console.error(`Supabase insert ${table} failed`,error);toast(`حُفظ محلياً، لكن تعذرت المزامنة مع Supabase. راجع جدول ${table} وسياسات RLS.`,"error");return false}return true}
 async function saveLessonToDB(lesson){
- if(!db)return null;
+ if(!await requireAdminAccess())return null;
  const {data,error}=await db.from("lessons").insert({
   title:lesson.title,teacher_id:lesson.teacherId,hijri_month:lesson.month,
   hijri_day:lesson.day,week:lesson.week,video_url:lesson.url,summary:lesson.summary
@@ -807,6 +860,7 @@ async function saveLessonToDB(lesson){
  return data.id;
 }
 function renderAdmin(){
+ if(!adminUser)return;
  const weeks=get(K.weeks,[1]);$("#adminWeekToggles").innerHTML=Array.from({length:4},(_,i)=>i+1).map(n=>`<label class="week-toggle"><input type="checkbox" data-admin-week="${n}" ${weeks.includes(n)?"checked":""}> فتح الأسبوع ${n}</label>`).join("");
  const users=get(K.localUsers,[]),sugs=get(K.suggestions,[]);
  $("#adminUsers").innerHTML=`<p>مستخدمون مسجلون على هذا الجهاز: <b>${users.length}</b></p>`+users.map(x=>`<div class="admin-record"><strong>${esc(x.name)}</strong><small>العمر: ${esc(x.age)} · التسجيل: ${esc(x.createdAt)}</small></div>`).join("");
@@ -822,6 +876,7 @@ function renderAdminVideos(){
  $("#adminVideoList").innerHTML=available.length?available.map(x=>{const teacher=D.teachers.find(t=>t.id===x.teacherId);return `<div class="admin-record video-admin-record"><span><strong>${esc(x.title)}</strong><small>${esc(teacher?.name||x.teacherId)} · ${esc(monthLabel(x.month))} · يوم ${esc(x.day)}</small></span><button type="button" class="delete-video-button" data-delete-lesson="${esc(x.id)}" aria-label="حذف ${esc(x.title)}">حذف</button></div>`}).join(""):"<p>لا توجد دروس.</p>";
 }
 async function deleteLesson(id){
+ if(!await requireAdminAccess())return;
  const deleted=new Set(get(K.deletedLessons,[]));deleted.add(id);put(K.deletedLessons,[...deleted]);
  const localLesson=get(K.lessons,[]).find(item=>item.id===id),remoteLesson=get("rafiq.remoteLessons.v1",[]).find(item=>item.id===id);
  const databaseId=localLesson?.supabaseId||remoteLesson?.supabaseId||(id.startsWith("remote-")?id.slice(7):null);
@@ -839,7 +894,7 @@ async function loadRemoteLessons(){
  if($("#page-lessons").classList.contains("active"))renderLessons();
 }
 async function loadAdminRemote(){
- if(!db)return;
+ if(!await requireAdminAccess())return;
  const [usersResult,suggestionsResult]=await Promise.all([
   db.from("users").select("full_name,age,created_at").order("created_at",{ascending:false}).limit(100),
   db.from("suggestions").select("full_name,type,message,created_at").order("created_at",{ascending:false}).limit(100)
@@ -857,15 +912,15 @@ async function loadAdminRemote(){
 }
 function registerSW(){if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>console.error("تعذر تسجيل SW",e))}
 function events(){
- document.addEventListener("click",e=>{
+ document.addEventListener("click",async e=>{
   const n=e.target.closest("[data-page]");if(n){e.preventDefault();nav(n.dataset.page)}
   const go=e.target.closest("[data-go]");if(go){e.preventDefault();nav(go.dataset.go)}
   const scholar=e.target.closest("[data-teacher-card]");if(scholar){put(K.teacher,scholar.dataset.teacherCard);nav("lessons")}
   const c=e.target.closest("[data-count]");if(c)countDhikr(c.dataset.id,+c.dataset.count);
   const weekButton=e.target.closest("[data-week]");if(weekButton&&!weekButton.disabled){const week=+weekButton.dataset.week,[start,end]=weekRange(week),current=Number(get(K.lessonDay,hijri()?.day||start));put(K.lessonWeek,week);put(K.lessonDay,current>=start&&current<=end?current:start);renderLessons()}
-  const w=e.target.closest("[data-admin-week]");if(w){const s=new Set(get(K.weeks,[1]));w.checked?s.add(+w.dataset.adminWeek):s.delete(+w.dataset.adminWeek);put(K.weeks,[...s].sort((a,b)=>a-b));renderLessons()}
+  const w=e.target.closest("[data-admin-week]");if(w){if(!await requireAdminAccess())return;const s=new Set(get(K.weeks,[1]));w.checked?s.add(+w.dataset.adminWeek):s.delete(+w.dataset.adminWeek);put(K.weeks,[...s].sort((a,b)=>a-b));renderLessons()}
   const at=e.target.closest("[data-admin-tab]");if(at){$$("[data-admin-tab]").forEach(x=>x.classList.toggle("active",x===at));$$(".admin-pane").forEach(x=>x.classList.toggle("active",x.id===`admin-pane-${at.dataset.adminTab}`))}
-  const removeLesson=e.target.closest("[data-delete-lesson]");if(removeLesson)deleteLesson(removeLesson.dataset.deleteLesson);
+  const removeLesson=e.target.closest("[data-delete-lesson]");if(removeLesson)await deleteLesson(removeLesson.dataset.deleteLesson);
   if(e.target.closest("[data-close-dialog]"))$("#profileDialog").close()
  });
  $("#themeToggle").onclick=setTheme;
@@ -902,11 +957,46 @@ function events(){
  $("#reflectionForm").onsubmit=e=>{e.preventDefault();const text=$("#reflectionText").value.trim();if(!text)return;const a=get(K.reflections,[]);a.push({text,date:new Intl.DateTimeFormat("ar-EG",{dateStyle:"full",timeStyle:"short"}).format(new Date())});put(K.reflections,a);$("#reflectionText").value="";renderReflection();toast("حُفظت خاطرتك.","success")};
  $("#suggestionForm").onsubmit=async e=>{e.preventDefault();const entry={name:name(),type:$("#suggestionType").value,message:$("#suggestionText").value.trim(),date:new Intl.DateTimeFormat("ar-EG",{dateStyle:"medium",timeStyle:"short"}).format(new Date()),synced:false};if(!entry.message)return;const a=get(K.suggestions,[]);a.push(entry);put(K.suggestions,a);const ok=await addToDB("suggestions",{full_name:name(),type:entry.type,message:entry.message});if(ok){a[a.length-1].synced=true;put(K.suggestions,a)}$("#suggestionText").value="";renderSuggestions();toast("وصلنا اقتراحك، شكراً لمساهمتك.","success")};
  $("#registrationForm").onsubmit=async e=>{e.preventDefault();const n=$("#fullName").value.trim().replace(/\s+/g," "),age=+$("#userAge").value;if(n.split(" ").length<4||age<5||age>120){toast("اكتب الاسم الرباعي وأدخِل عمراً صحيحاً.");return}const p={name:n,age,createdAt:new Date().toISOString()};put(K.user,p);const users=get(K.localUsers,[]);users.push(p);put(K.localUsers,users);updateProfile();$("#registrationDialog").close();toast(`أهلاً بك يا ${n.split(/\s+/)[0]}، نورت رحلتك.`,"success");await addToDB("users",{full_name:n,age,created_at:p.createdAt});notifyContent()};
- $("#adminLoginForm").onsubmit=e=>{e.preventDefault();if($("#adminUsername").value.trim()!==ADMIN_USERNAME||$("#adminPassword").value!==ADMIN_PASSWORD){toast("اسم المستخدم أو كلمة المرور غير صحيحة.");return}$("#adminLogin").hidden=true;$("#adminDashboard").hidden=false;renderAdmin();toast("دخول تجريبي. احمِ لوحة الأدمن قبل النشر.","success")};
+ $("#adminLoginForm").onsubmit=async e=>{
+  e.preventDefault();
+  const button=$("#adminLoginForm").querySelector('button[type="submit"]');
+  if(!db){setAdminAuthMessage("تعذر الاتصال بخدمة المصادقة في Supabase. تحقق من الإعدادات ثم أعد المحاولة.");return}
+  button.disabled=true;setAdminAuthMessage("");
+  try{
+   const {data,error}=await db.auth.signInWithPassword({email:$("#adminEmail").value.trim(),password:$("#adminPassword").value});
+   if(error||!data.user){
+    if(error)console.error("Supabase admin sign-in failed",error);
+    setAdminAuthMessage("لم يتم العثور على حساب مسجل بهذه البيانات، أو أن البريد الإلكتروني/كلمة المرور غير صحيحة.");
+    return
+   }
+   if(await requireAdminAccess()){showAdminDashboard();toast("تم تسجيل الدخول إلى لوحة الأدمن.","success")}
+  }catch(error){console.error("Supabase admin sign-in failed",error);setAdminAuthMessage("تعذر تسجيل الدخول إلى Supabase. تحقق من الاتصال ثم أعد المحاولة.")}
+  finally{button.disabled=false}
+ };
+ $("#adminLogoutButton").onclick=logoutAdmin;
  $("#adminTeacher").innerHTML=D.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
- $("#adminLessonForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),url=String(f.get("url")).trim();if(!videoId(url)){toast("أدخل رابط يوتيوب صحيحاً.");return}const l={id:`custom-${Date.now()}`,title:String(f.get("title")).trim(),teacherId:String(f.get("teacherId")),month:String(f.get("month")),day:+f.get("day"),week:+f.get("week"),url,summary:String(f.get("summary")).trim(),points:["أنصت للمعنى.","دوّن فائدةً.","حوّلها إلى عمل."]},a=get(K.lessons,[]);a.push(l);put(K.lessons,a);const supabaseId=await saveLessonToDB(l);if(supabaseId){a[a.length-1].supabaseId=supabaseId;put(K.lessons,a)}e.currentTarget.reset();toast("تم حفظ الدرس.","success");renderLessons();renderAdminVideos()};
- $("#dailyContentForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget);put(K.daily,{verse:{text:String(f.get("verse")).trim(),source:String(f.get("source")).trim(),explanation:String(f.get("explanation")).trim()},deed:{title:String(f.get("deedTitle")).trim(),description:String(f.get("deedDescription")).trim()}});updateDaily();toast("تم تحديث المحتوى المحلي.","success")};
- $("#adminAdhkarForm").onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=get(K.customAdhkar,[]);a.push({id:`custom-${Date.now()}`,text:String(f.get("text")).trim(),count:+f.get("count"),category:String(f.get("category")),source:String(f.get("source")).trim()});put(K.customAdhkar,a);e.currentTarget.reset();toast("تمت إضافة الذكر لهذا الجهاز.","success")};
+ $("#adminLessonForm").onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget;
+  if(!await requireAdminAccess())return;
+  const f=new FormData(form),url=String(f.get("url")).trim();if(!videoId(url)){toast("أدخل رابط يوتيوب صحيحاً.");return}
+  const l={id:`custom-${Date.now()}`,title:String(f.get("title")).trim(),teacherId:String(f.get("teacherId")),month:String(f.get("month")),day:+f.get("day"),week:+f.get("week"),url,summary:String(f.get("summary")).trim(),points:["أنصت للمعنى.","دوّن فائدةً.","حوّلها إلى عمل."]},a=get(K.lessons,[]);
+  a.push(l);put(K.lessons,a);const supabaseId=await saveLessonToDB(l);
+  if(supabaseId){a[a.length-1].supabaseId=supabaseId;put(K.lessons,a)}
+  form.reset();toast("تم حفظ الدرس.","success");renderLessons();renderAdminVideos()
+ };
+ $("#dailyContentForm").onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget;
+  if(!await requireAdminAccess())return;
+  const f=new FormData(form);put(K.daily,{verse:{text:String(f.get("verse")).trim(),source:String(f.get("source")).trim(),explanation:String(f.get("explanation")).trim()},deed:{title:String(f.get("deedTitle")).trim(),description:String(f.get("deedDescription")).trim()}});
+  updateDaily();toast("تم تحديث المحتوى المحلي.","success")
+ };
+ $("#adminAdhkarForm").onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget;
+  if(!await requireAdminAccess())return;
+  const f=new FormData(form),a=get(K.customAdhkar,[]);
+  a.push({id:`custom-${Date.now()}`,text:String(f.get("text")).trim(),count:+f.get("count"),category:String(f.get("category")),source:String(f.get("source")).trim()});
+  put(K.customAdhkar,a);form.reset();toast("تمت إضافة الذكر لهذا الجهاز.","success")
+ };
  $("#citySearchButton").onclick=()=>{const city=$("#cityInput").value.trim();if(city)prayerTimes(city,"Egypt")};
  $("#cityInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#citySearchButton").click()}};
  $("#locationButton").onclick=()=>{if(!navigator.geolocation){toast("متصفحك لا يدعم تحديد الموقع.");return}navigator.geolocation.getCurrentPosition(p=>prayerTimes("","",p.coords),e=>{console.error(e);toast("تعذر تحديد موقعك. أدخل المدينة يدوياً.")},{timeout:10000})};
@@ -916,7 +1006,7 @@ function events(){
 }
 function init(){
  db=(()=>{if(!SUPABASE_URL||!SUPABASE_ANON_KEY)return null;if(!window.supabase?.createClient){toast("تعذر تحميل مكتبة Supabase.");return null}return window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY)})();
- events();if(get(K.theme,"dark")==="light")document.body.classList.add("light-mode");$("#themeIcon").textContent=document.body.classList.contains("light-mode")?"☾":"☼";
+ events();void restoreAdminSession();if(get(K.theme,"dark")==="light")document.body.classList.add("light-mode");$("#themeIcon").textContent=document.body.classList.contains("light-mode")?"☾":"☼";
  updateProfile();updateDates();renderTeachers();updateProgress();initQuran();adhkarTab=currentAdhkarCategory();updateTimeCompanion();notifyContent();prayerTimes();window.timeCompanionTimer=setInterval(updateTimeCompanion,60*1000);registerSW();loadRemoteLessons();
  if(!profile())$("#registrationDialog").showModal();
  let last=dateKey();setInterval(()=>{if(dateKey()!==last){last=dateKey();updateDates();renderLessons();renderAdhkar();updateProgress();if($("#page-quran").classList.contains("active"))updateQuranPortion();notifyContent();prayerTimes()}},30000)
