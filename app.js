@@ -24,7 +24,7 @@ const MONTH_EN = {7:"Rajab",8:"Sha'ban",9:"Ramadan"};
 const TASK_SCHEDULE = {"adhkar-morning":300,quran:420,deed:600,lesson:720,"adhkar-after-prayer":780,"adhkar-evening":1020,"adhkar-sleep":1320};
 const PRAYERS = [["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
 let db = null, adhkarTab = "morning", prayerList = [], ytPromise = null, installPrompt = null, lastTimeAdhkarCategory = null, lastTimePrayerStatusKey = null, prayerReminderStatus = "", prayerReminderTimer = null;
-let quranPlanRequest = 0, surahRequest = 0, surahAudioRequest = 0, dailyPageRequest = 0, tafsirRequest = 0, dailyAudioRequest = 0, dailyAudioLoading = false;
+let quranPlanRequest = 0, surahRequest = 0, surahAudioRequest = 0, dailyPageRequest = 0, tafsirRequest = 0, dailyAudioRequest = 0, dailyAudioLoading = false, dailyAudioContext = null, dailyAudioSources = [], dailyAudioBufferController = null, dailyAudioWebPlayback = false;
 let dailyPageAyahs = [], dailyPageLoadedNumber = 0, dailyAudioPages = [], dailyAudioPlaylist = [], dailyAudioIndex = 0;
 
 function get(key, fallback) { try { const v=localStorage.getItem(key); return v===null?fallback:JSON.parse(v); } catch(e) { console.error("تعذر قراءة التخزين المحلي",key,e); return fallback; } }
@@ -440,6 +440,8 @@ async function updateDailyQuranPortion(){
 function updateQuranDone(){if(!$("#quranCompleteButton"))return;$("#quranCompleteButton").classList.toggle("is-complete",done("quran"));$("#quranCompleteText").textContent=done("quran")?"تمّ الورد بحمد الله":"أتممت ورد اليوم"}
 function stopDailyWirdAudio(){
  dailyAudioRequest++;dailyAudioPlaylist=[];dailyAudioIndex=0;dailyAudioLoading=false;
+ if(dailyAudioBufferController)dailyAudioBufferController.abort();
+ closeDailyAudioContext();
  [$("#quranAudio"),$("#quranAudioNext")].forEach(audio=>{audio.pause();audio.onended=null;audio.onerror=null;audio.removeAttribute("src");audio.load()});
  $("#dailyWirdAudioButton").disabled=false;$("#dailyWirdAudioButton").textContent="تشغيل ورد اليوم كاملاً";
  $("#dailyAudioStatus").textContent="تبدأ التلاوة بالفاتحة ثم تتابع صفحات الورد بالترتيب."
@@ -546,12 +548,94 @@ function waitForAudioReady(audio){
   audio.addEventListener("error",onError,{once:true});
  })
 }
+function isMobileQuranPlayback(){
+ return /Android|iPhone|iPad|iPod|IEMobile|Windows Phone/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)
+}
+function closeDailyAudioContext(){
+ const context=dailyAudioContext;
+ dailyAudioContext=null;dailyAudioSources=[];dailyAudioBufferController=null;dailyAudioWebPlayback=false;
+ if(context&&context.state!=="closed")void context.close().catch(error=>console.error("تعذر إغلاق مشغل الورد",error))
+}
+async function playMobileDailyWirdAudio(context,resumePromise,controller,request,button,status){
+ let nextIndex=0,nextStartTime=0,activeSources=0,settled=false;
+ const batchSize=6;
+ const formatCount=value=>new Intl.NumberFormat("ar-EG").format(value);
+ const finish=()=>{
+  if(settled||request!==dailyAudioRequest)return;
+  settled=true;closeDailyAudioContext();dailyAudioPlaylist=[];dailyAudioIndex=0;
+  button.disabled=false;button.textContent="تشغيل ورد اليوم كاملاً";status.textContent="اكتملت تلاوة ورد اليوم.";
+  toast("انتهت تلاوة ورد اليوم، بارك الله فيك.","success")
+ };
+ const fail=error=>{
+  if(settled||request!==dailyAudioRequest)return;
+  settled=true;controller.abort();closeDailyAudioContext();dailyAudioPlaylist=[];dailyAudioIndex=0;dailyAudioLoading=false;
+  button.disabled=false;button.textContent="إعادة تشغيل الورد";status.textContent="تعذر تجهيز التلاوة المتصلة على الهاتف؛ تحقق من الاتصال أو اختر قارئاً آخر.";
+  console.error("تعذر تشغيل تلاوة الورد المتصلة على الهاتف",error);
+  toast("تعذر تشغيل تلاوة الورد المتصلة. تحقق من الاتصال أو جرّب قارئاً آخر.","error")
+ };
+ const loadTrack=async track=>{
+  const loadSource=async url=>{
+   const response=await fetch(url,{signal:controller.signal});
+   if(!response.ok)throw Error(`تعذر تحميل مقطع التلاوة (${response.status})`);
+   return context.decodeAudioData(await response.arrayBuffer())
+  };
+  try{return await loadSource(track.url)}
+  catch(error){
+   if(controller.signal.aborted||!track.fallback)throw error;
+   return loadSource(track.fallback)
+  }
+ };
+ const scheduleBatch=async()=>{
+  if(settled||request!==dailyAudioRequest)return;
+  const batchStart=nextIndex,tracks=dailyAudioPlaylist.slice(batchStart,batchStart+batchSize);
+  if(!tracks.length)return;
+  let prepared=0;
+  status.textContent=`جارٍ تجهيز التلاوة المتصلة على الهاتف (${formatCount(batchStart)} من ${formatCount(dailyAudioPlaylist.length)})…`;
+  const buffers=await Promise.all(tracks.map(async track=>{
+   const buffer=await loadTrack(track);prepared++;
+   status.textContent=`جارٍ تجهيز التلاوة المتصلة على الهاتف (${formatCount(batchStart+prepared)} من ${formatCount(dailyAudioPlaylist.length)})…`;
+   return buffer
+  }));
+  if(settled||request!==dailyAudioRequest)return;
+  if(batchStart===0&&context.state!=="running")await context.resume();
+  nextStartTime=Math.max(nextStartTime,context.currentTime+0.03);
+  buffers.forEach(buffer=>{
+   const source=context.createBufferSource();
+   source.buffer=buffer;source.connect(context.destination);activeSources++;dailyAudioSources.push(source);
+   source.onended=()=>{
+    source.onended=null;source.disconnect();source.buffer=null;
+    const sourceIndex=dailyAudioSources.indexOf(source);if(sourceIndex!==-1)dailyAudioSources.splice(sourceIndex,1);
+    if(settled||request!==dailyAudioRequest)return;
+    activeSources--;dailyAudioIndex++;
+    if(nextIndex>=dailyAudioPlaylist.length&&activeSources===0)finish()
+   };
+   source.start(nextStartTime);nextStartTime+=buffer.duration
+  });
+  nextIndex=batchStart+buffers.length;
+  if(batchStart===0){
+   dailyAudioLoading=false;button.disabled=false;button.textContent="إيقاف التلاوة مؤقتاً";
+   status.textContent="تُتلى آيات الورد متصلةً، ويمكن إيقافها مؤقتاً ثم المتابعة."
+  }
+  if(nextIndex<dailyAudioPlaylist.length)void scheduleBatch().catch(fail)
+ };
+ try{
+  if(!await resumePromise)throw Error("تعذر تفعيل الصوت في المتصفح");
+  await scheduleBatch()
+ }catch(error){fail(error)}
+}
 async function playDailyWirdAudio(){
  if(!dailyAudioPages.length){toast("لم يُحدَّد نطاق صفحات ورد اليوم بعد.");return}
  if(dailyAudioLoading)return;
  const players=[$("#quranAudio")],audio=players[0],reciter=D.reciters[Number($("#reciterSelect").value)||0],edition=reciter?.edition||D.reciterEditions?.[reciter?.server];
  const button=$("#dailyWirdAudioButton"),status=$("#dailyAudioStatus");
  if(dailyAudioPlaylist.length){
+  if(dailyAudioWebPlayback&&dailyAudioContext){
+   try{
+    if(dailyAudioContext.state==="running"){await dailyAudioContext.suspend();button.textContent="متابعة تلاوة الورد";status.textContent="توقفت التلاوة مؤقتاً؛ اضغط للمتابعة."}
+    else{await dailyAudioContext.resume();button.textContent="إيقاف التلاوة مؤقتاً";status.textContent="تُتلى آيات الورد متصلةً، ويمكن إيقافها مؤقتاً ثم المتابعة."}
+   }catch(error){console.error("تعذر إيقاف أو استئناف تلاوة الورد",error);toast("تعذر إيقاف التلاوة أو استئنافها.","error")}
+   return
+  }
   if(audio.paused){
    audio.play().then(()=>{button.textContent="إيقاف التلاوة مؤقتاً";status.textContent="تتابع تلاوة صفحات ورد اليوم بالترتيب."}).catch(error=>{console.error("تعذر استئناف تلاوة الورد",error);toast("تعذر استئناف الصوت. تحقق من اتصال الإنترنت.","error")})
   }else{
@@ -569,9 +653,16 @@ async function playDailyWirdAudio(){
  players.forEach(player=>{player.pause();player.onended=null;player.onerror=null;player.removeAttribute("src");player.load()});
  dailyAudioPlaylist=[];dailyAudioIndex=0;
  dailyAudioLoading=true;button.disabled=true;button.textContent="جارٍ تجهيز التلاوة…";status.textContent="جارٍ تجهيز تلاوة ورد اليوم كاملة.";
+ let mobileContext=null,mobileResumePromise=null,mobileController=null;
  try{
+  const AudioContextConstructor=window.AudioContext||window.webkitAudioContext;
+  if(isMobileQuranPlayback()&&AudioContextConstructor){
+   mobileContext=new AudioContextConstructor();dailyAudioContext=mobileContext;dailyAudioWebPlayback=true;
+   mobileResumePromise=mobileContext.resume().then(()=>true,error=>{console.error("تعذر تفعيل صوت الورد على الهاتف",error);return false});
+   mobileController=new AbortController();dailyAudioBufferController=mobileController
+  }
   const pageResponses=await Promise.all(dailyAudioPages.map(async page=>{
-   const response=await fetch(`https://api.alquran.cloud/v1/page/${page}/${edition}`);
+   const response=await fetch(`https://api.alquran.cloud/v1/page/${page}/${edition}`,mobileController?{signal:mobileController.signal}:undefined);
    if(!response.ok)throw Error(`تعذر تحميل التلاوة للصفحة ${page} (${response.status})`);
    const result=await response.json();
    if(result.code!==200||!Array.isArray(result.data?.ayahs))throw Error("تعذر الحصول على آيات التلاوة للصفحة");
@@ -581,6 +672,10 @@ async function playDailyWirdAudio(){
   if(request!==dailyAudioRequest)return;
   dailyAudioPlaylist=pageResponses.flat();
   if(!dailyAudioPlaylist.length)throw Error("لا تتوفر ملفات صوتية لهذا القارئ ضمن الصفحات المحددة");
+  if(mobileContext){
+   await playMobileDailyWirdAudio(mobileContext,mobileResumePromise,mobileController,request,button,status);
+   return
+  }
   dailyAudioIndex=0;dailyAudioLoading=false;button.disabled=false;
   const clearPlayer=player=>{player.pause();player.onended=null;player.onerror=null;player.removeAttribute("src");player.load()};
   let playbackFailed=false;
@@ -633,6 +728,8 @@ async function playDailyWirdAudio(){
   playCurrentTrack()
  }catch(error){
   if(request!==dailyAudioRequest)return;
+  if(mobileController?.signal.aborted===false)mobileController.abort();
+  closeDailyAudioContext();
   dailyAudioLoading=false;button.disabled=false;button.textContent="إعادة المحاولة";
   status.textContent="تعذر تجهيز تلاوة الورد لهذا القارئ.";
   console.error("تعذر تجهيز تلاوة صفحات الورد",error);
