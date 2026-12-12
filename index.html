@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071226">
+  <meta name="description" content="رفيق الصائم — خطوة للجنة. رفيقك الإيماني للاستعداد لرمضان.">
+  <title>رفيق الصائم — خطوة للجنة</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
+  <link rel="apple-touch-icon" href="./assets/app-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#home" data-page="home" aria-label="رفيق الصائم، الصفحة الرئيسية">
+      <span class="brand-mark">ر</span>
+      <span><strong>رفيق الصائم</strong><small>خُطوةٌ للجَنّة</small></span>
+    </a>
+    <div class="topbar-actions">
+      <button class="install-button" id="installButton" type="button" hidden><span>⇩</span> تثبيت التطبيق</button>
+      <button class="icon-button notification-button" id="notificationsButton" type="button" aria-label="التنبيهات" aria-expanded="false">
+        <span class="bell-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><i class="notification-dot" id="notificationDot"></i>
+      </button>
+      <button class="icon-button" id="themeToggle" type="button" aria-label="تبديل الوضع"><span id="themeIcon">☼</span></button>
+      <button class="profile-chip" id="profileButton" type="button" aria-label="بيانات المستخدم"><span class="profile-avatar">م</span><span id="profileName">زائرنا الكريم</span></button>
+    </div>
+    <section class="notification-panel" id="notificationPanel" hidden aria-label="التنبيهات اليومية">
+      <div class="notification-heading"><div><span class="eyebrow">رفيقك اليوم</span><h2 id="notificationTitle">المطلوب منك اليوم</h2></div><button class="quiet-button" id="closeNotifications" type="button" aria-label="إغلاق">×</button></div>
+      <div id="notificationContent"></div>
+    </section>
+  </header>
+
+  <nav class="primary-nav" id="mainNav" aria-label="التنقل الرئيسي">
+    <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span>الرئيسية</button>
+    <button class="nav-item" data-page="lessons"><span class="nav-icon">▷</span>دروس الرحلة</button>
+    <button class="nav-item" data-page="adhkar"><span class="nav-icon">◉</span>أذكاري</button>
+    <button class="nav-item" data-page="quran"><span class="nav-icon">۞</span>المصحف والورد</button>
+    <button class="nav-item" data-page="reflection"><span class="nav-icon">✎</span>دفتر التدبر</button>
+    <button class="nav-item" data-page="achievements"><span class="nav-icon">✧</span>إنجازاتي</button>
+    <button class="nav-item" data-page="suggestions"><span class="nav-icon">◇</span>اقتراحاتك</button>
+    <button class="nav-item admin-nav" data-page="admin"><span class="nav-icon">⚙</span>لوحة الأدمن</button>
+  </nav>
+
+  <div class="app-shell">
+    <main class="main-content" id="mainContent">
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="hero-pattern" aria-hidden="true"></div>
+          <div class="hero-copy">
+            <div class="hero-kicker"><span class="kicker-line"></span> رحلتك إلى رمضان تبدأ الآن</div>
+            <h1>رفيق الصائم<br><span>خُطوةٌ للجَنّة</span></h1>
+            <p class="hero-mantra">ازرع في رجب، واسقِ في شعبان، واحصد في رمضان</p>
+            <p class="welcome-line" id="welcomeLine">أهلاً بك في رحلةٍ تقرّبك إلى الله، خطوةً بعد خطوة.</p>
+            <div class="journey-track" aria-label="مراحل الرحلة">
+              <span class="journey-step current"><i>١</i> رجب</span><b>←</b><span class="journey-step"><i>٢</i> شعبان</span><b>←</b><span class="journey-step"><i>٣</i> رمضان</span>
+            </div>
+            <div class="hero-bottom">
+              <div><span class="eyebrow">باقٍ على رمضان</span><strong class="countdown-value" id="ramadanCountdown">—</strong><small id="countdownCaption">يوم حتى بداية الشهر المبارك تقريباً</small></div>
+              <button class="primary-button" data-go="lessons" type="button">ابدأ رحلة اليوم <span>←</span></button>
+            </div>
+          </div>
+          <div class="hero-portrait">
+            <div class="portrait-frame"><img src="assets/Gemini_Generated_Image_xqwc0vxqwc0vxqwc.jpeg" alt="الداعية مصطفى حسني" class="hero-scholar-image"><div class="portrait-label"><span class="live-dot"></span><span><b>رفيق رحلتك</b><small>الداعية مصطفى حسني</small></span></div></div>
+            <div class="portrait-seal">رمضان<br><span>١٤٤٨</span></div>
+            <span class="hero-star star-a">✧</span><span class="hero-star star-b">✦</span>
+          </div>
+        </div>
+
+        <div class="date-row">
+          <div class="date-card glass-card"><span class="date-icon">☾</span><div><span class="eyebrow">تاريخك الهجري اليوم</span><strong id="hijriDate">جارٍ تحديد التاريخ...</strong><small id="gregorianDate"></small></div></div>
+          <div class="date-note"><span>✦</span><p>الأشهر الحُرم محطةٌ لتزكية النفس، وبناء عادةٍ صالحة تستمر معك إلى رمضان.</p></div>
+        </div>
+
+        <div class="section-heading"><div><span class="eyebrow">وقفة اليوم</span><h2>زادُ القلب</h2></div><span class="heading-flourish">۞</span></div>
+        <div class="daily-grid">
+          <article class="daily-card verse-card glass-card">
+            <div class="card-topline"><span class="card-icon">۞</span><span class="tag">آية اليوم</span></div>
+            <blockquote id="dailyVerse"></blockquote>
+            <div class="source-row"><span id="verseSource"></span><button class="text-button" id="newVerseButton" type="button">تذكرة أخرى ↻</button></div>
+            <p class="explanation" id="verseExplanation"></p>
+          </article>
+          <article class="daily-card good-deed-card glass-card" title="تحدّي العمل الصالح اليومي">
+            <div class="card-topline"><span class="card-icon">✧</span><span class="tag gold-tag">تحدّي العمل الصالح</span></div>
+            <h3 id="goodDeedTitle"></h3><p id="goodDeedDescription"></p>
+            <button class="complete-button" id="goodDeedButton" type="button"><span class="check-mark">✓</span><span id="goodDeedButtonText">أتممت العمل</span></button>
+          </article>
+          <article class="daily-card time-companion-card glass-card">
+            <div class="card-topline"><span class="card-icon">◷</span><span class="tag" id="timeAdhkarTag">أذكار هذا الوقت</span></div>
+            <h3 id="timeAdhkarTitle">الأذكار التي عليها الدور</h3>
+            <p class="time-adhkar-preview" id="timeAdhkarPreview">جارٍ تحديد الذكر المناسب لهذا الوقت…</p>
+            <button class="text-button" id="openTimeAdhkar" type="button">افتح أذكار هذا الوقت ←</button>
+            <div class="time-prayer-prompt">
+              <span class="eyebrow" id="timePrayerLabel">الصلاة في وقتها</span>
+              <p id="timePrayerQuestion">هل أديت الصلاة؟</p>
+              <div><button class="complete-button" id="logCurrentPrayer" type="button">نعم، أديتها</button><button class="text-button" id="snoozeCurrentPrayer" type="button">ذكّرني بعد ١٠ دقائق</button></div>
+              <small id="timePrayerStatus" aria-live="polite"></small>
+            </div>
+          </article>
+        </div>
+
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">على خُطى أهل العلم</span><h2>رفقاء الرحلة</h2></div><button class="text-button" data-go="lessons" type="button">درس اليوم <span>←</span></button></div>
+        <div class="scholar-grid" id="scholarCards"></div>
+
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">صلاتك في وقتها</span><h2>مواقيت الصلاة</h2></div><button class="text-button" id="locationButton" type="button">⌖ تحديد موقعي</button></div>
+        <section class="prayer-card glass-card">
+          <div class="prayer-head"><div class="prayer-heading"><div><span class="eyebrow">مواقيت اليوم</span><h3 id="prayerCity">القاهرة، مصر</h3></div><span class="prayer-illustration" aria-hidden="true"><svg viewBox="0 0 72 56" fill="none"><path d="M8 48h56M15 48V27h42v21M25 27c0-7 5-12 11-16 6 4 11 9 11 16M30 48V38a6 6 0 0 1 12 0v10M11 48V22h5v26M9 22l4.5-7 4.5 7M56 48V22h5v26M54 22l4.5-7 4.5 7M33 18V10h6v8M30 31h2m8 0h2m8 0h2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="10" r="3" fill="currentColor"/></svg></span></div><div class="city-picker"><label class="sr-only" for="cityInput">المدينة</label><input id="cityInput" value="Cairo" placeholder="المدينة"><button id="citySearchButton" type="button" aria-label="تحديث المدينة">↻</button></div></div>
+          <div class="prayer-times" id="prayerTimes"><div class="prayer-time"><span>الفجر</span><b>—:—</b></div><div class="prayer-time"><span>الشروق</span><b>—:—</b></div><div class="prayer-time"><span>الظهر</span><b>—:—</b></div><div class="prayer-time"><span>العصر</span><b>—:—</b></div><div class="prayer-time"><span>المغرب</span><b>—:—</b></div><div class="prayer-time"><span>العشاء</span><b>—:—</b></div></div>
+          <div class="next-prayer"><span class="live-dot"></span><span id="nextPrayerLabel">الصلاة القادمة</span><b id="nextPrayerTimer">جارٍ التحميل…</b><small>تذكير لطيف؛ اضبط تنبيهات جهازك للصلاة</small></div>
+        </section>
+      </section>
+
+      <section class="page" id="page-lessons">
+        <div class="page-heading"><span class="eyebrow">معرفةٌ تُثمر عملاً</span><h1>دروس الرحلة</h1><p>اختر الأسبوع واليوم، ثم شاهد درس رفيقك مباشرةً داخل الصفحة.</p></div>
+        <div class="week-strip" id="weekStrip"></div>
+        <div class="lesson-controls glass-card">
+          <div class="lesson-period"><span class="eyebrow">رحلتك لهذا الشهر</span><strong id="lessonMonthTitle">—</strong><small id="lessonWeekMessage"></small></div>
+          <label class="select-label" for="lessonDaySelect">اختر اليوم<select id="lessonDaySelect" aria-label="اختر اليوم الهجري"></select></label>
+          <label class="select-label" for="teacherSelect">اختر رفيق الدرس<select id="teacherSelect"></select></label>
+        </div>
+        <div id="dailyLesson" class="lesson-content"></div>
+      </section>
+
+      <section class="page" id="page-adhkar">
+        <div class="page-heading"><span class="eyebrow">ذكرُ الله حياة القلوب</span><h1>أذكاري</h1><p>ردد الذكر على مهل، وأتمّ العدد الوارد. حفظ الله قلبك عامراً بذكره.</p></div>
+        <div class="adhkar-tabs"><button class="filter-chip active" data-adhkar="morning">أذكار الصباح</button><button class="filter-chip" data-adhkar="evening">أذكار المساء</button><button class="filter-chip" data-adhkar="sleep">قبل النوم</button><button class="filter-chip" data-adhkar="after-prayer">بعد الصلاة</button></div>
+        <div class="prayer-dhikr-context" id="prayerDhikrContext" hidden><label class="select-label" for="afterPrayerSelect">اختر الصلاة لعرض العدد الوارد<select id="afterPrayerSelect"><option value="fajr">الفجر</option><option value="dhuhr">الظهر</option><option value="asr">العصر</option><option value="maghrib">المغرب</option><option value="isha">العشاء</option></select></label><p>المعوذات ثلاثاً بعد الفجر والمغرب، ومرةً بعد بقية الصلوات؛ والذكر الخاص بالفجر والمغرب يظهر في وقتهما.</p></div>
+        <div class="adhkar-list" id="adhkarList"></div>
+      </section>
+
+      <section class="page" id="page-quran">
+        <div class="page-heading"><span class="eyebrow">نورٌ يتجدد كل يوم</span><h1>المصحف والورد</h1><p>افتح قلبك لآيات الله، واقرأ وردك على مهل، واستمع إلى تلاوة تأنس بها روحك؛ فكل صفحة تقرّبك من نور القرآن وتعينك على الثبات كل يوم.</p></div>
+        <div class="quran-layout">
+          <article class="quran-plan glass-card"><div class="quran-plan-heading"><span class="quran-emblem" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M8 15c10-4 18-2 24 3v36c-6-5-14-7-24-3V15Zm48 0c-10-4-18-2-24 3v36c6-5 14-7 24-3V15Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 22c5-1 9 0 13 2m-13 5c5-1 9 0 13 2m23-9c-5-1-9 0-13 2m13 5c-5-1-9 0-13 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m32 5 1.6 3.4L37 10l-3.4 1.6L32 15l-1.6-3.4L27 10l3.4-1.6L32 5Z" fill="currentColor"/></svg></span><div><span class="eyebrow">خطوتك القرآنية كل يوم</span><h2 id="quranPortion">صفحتان</h2></div></div><p id="quranGoalText">وردٌ يسير تداوم عليه، يفتح لقلبك باب الأنس بالقرآن ويعينك على الثبات.</p><div class="daily-quran-portion" id="dailyQuranPortion"><span class="eyebrow">موضع القراءة في ورد اليوم</span><strong id="dailySurahRange">جارٍ تحديد الورد…</strong><small id="dailyPageRange"></small></div><div class="goal-controls" id="goalControls"><label for="khatmahCount">عدد الختمات التي تنويها في رمضان</label><div><input id="khatmahCount" type="number" min="1" max="10" value="1"><span>ختمة</span><button class="secondary-button" id="saveKhatmahButton" type="button">احسب الورد</button></div></div><button class="complete-button full-button" id="quranCompleteButton" type="button"><span class="check-mark">✓</span><span id="quranCompleteText">أتممت ورد اليوم</span></button></article>
+          <article class="audio-card glass-card"><div class="quran-audio-intro"><span class="quran-audio-illustration" aria-hidden="true"><svg viewBox="0 0 72 64" fill="none"><path d="M7 25c9-4 18-2 29 4v27C25 50 16 49 7 53V25Zm58 0c-9-4-18-2-29 4v27c11-6 20-5 29-3V25Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M15 33c5-1 10 0 15 3m-15 4c5-1 10 0 15 3m27-10c-5-1-10 0-15 3m15 4c-5-1-10 0-15 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M36 5v10m-5-5h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M29 22c0-5 3-9 7-12 4 3 7 7 7 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div><span class="eyebrow">تلاوة متصلة لوردك</span><h2>ورد اليوم كاملاً</h2><p>استمع إلى صفحات وردك بالترتيب، بصوت الشيخ مشاري العفاسي.</p></div></div><label class="select-label daily-reciter-label" for="reciterSelect">قارئ الورد اليومي<select id="reciterSelect"></select></label><audio id="quranAudio" preload="auto" hidden></audio><audio id="quranAudioNext" preload="auto" hidden></audio><button class="secondary-button" id="dailyWirdAudioButton" type="button">استمع إلى ورد اليوم كاملاً</button><p class="muted-copy" id="dailyAudioStatus" aria-live="polite">تبدأ التلاوة من الفاتحة، ثم تتابع صفحات وردك صفحةً بعد صفحة.</p></article>
+        </div>
+        <article class="quran-reader glass-card daily-page-reader" id="dailyPageReader"><div class="quran-reader-heading"><div><span class="eyebrow">قراءة الورد صفحةً صفحةً</span><h2 id="dailyPageLabel">صفحة الورد</h2></div><div class="daily-page-controls"><button class="secondary-button" id="dailyPagePrev" type="button">الصفحة السابقة</button><button class="secondary-button" id="dailyPageNext" type="button">الصفحة التالية</button></div></div><div class="quran-text" id="dailyPageText" aria-live="polite"><p>جارٍ تحديد صفحة الورد…</p></div><div class="quran-tafsir-action"><button class="secondary-button" id="quranTafsirButton" type="button" aria-haspopup="dialog" aria-controls="quranTafsirDialog" disabled>تفسير الآيات</button></div></article>
+        <dialog class="quran-tafsir-dialog" id="quranTafsirDialog" aria-labelledby="quranTafsirTitle">
+          <div class="quran-reader-heading"><div><span class="eyebrow">تدبّر وفهم</span><h2 id="quranTafsirTitle">تفسير الميسّر لآيات الصفحة</h2></div><button class="secondary-button" id="closeQuranTafsir" type="button">العودة إلى الورد</button></div>
+          <div class="quran-tafsir-content" id="quranTafsirContent" aria-live="polite"><p>اختر «تفسير الآيات» لعرض تفسير الصفحة الحالية.</p></div>
+        </dialog>
+        <details class="quran-reader glass-card"><summary class="quran-reader-heading"><div><span class="eyebrow">قراءة إضافية عند الحاجة</span><h2>عرض سورة كاملة</h2></div><span>فتح المصحف</span></summary><div class="quran-reader-heading surah-controls"><label class="select-label" for="surahSelect">السورة<select id="surahSelect"></select></label><button class="secondary-button" id="loadSurahButton" type="button">عرض السورة</button></div><div class="surah-reciter-row"><label class="select-label" for="surahReciterSelect">اختر الشيخ المفضل للاستماع<select id="surahReciterSelect"></select></label><div class="surah-audio-actions"><button class="secondary-button" id="surahAudioButton" type="button">استمع إلى السورة كاملة</button><audio id="quranSurahAudio" preload="none" hidden></audio></div></div><div class="quran-reader-heading"><div><span class="eyebrow">المصحف الشريف</span><h2 id="quranSurahTitle">سورة الفاتحة</h2></div></div><p class="muted-copy" id="surahAudioStatus" aria-live="polite">اختر الشيخ المفضل، ثم استمع إلى السورة كاملة بتلاوة متصلة.</p><div class="quran-text" id="quranText" aria-live="polite"><p>اختر السورة ثم اضغط «عرض السورة» لقراءة آياتها كاملة.</p></div><p class="muted-copy">يُحمّل نص السورة عند توفر الاتصال بالإنترنت.</p></details>
+      </section>
+
+      <section class="page" id="page-reflection">
+        <div class="page-heading"><span class="eyebrow">مساحةٌ لقلبك</span><h1>دفتر التدبر</h1><p>دوّن آيةً لامست قلبك أو فائدةً خرجت بها من درس اليوم.</p></div>
+        <form class="reflection-form glass-card" id="reflectionForm"><label for="reflectionText">خاطرة اليوم</label><textarea id="reflectionText" rows="5" placeholder="اكتب ما تريد أن يبقى في قلبك..." required></textarea><div class="form-actions"><span id="reflectionDate"></span><button class="primary-button" type="submit">احفظ خاطرتي <span>✓</span></button></div></form>
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">ما خطّه قلبك</span><h2>خواطري المحفوظة</h2></div></div><div id="reflectionEntries" class="reflection-entries"></div>
+      </section>
+
+      <section class="page" id="page-achievements">
+        <div class="page-heading"><span class="eyebrow">كل خطوة تُحسب</span><h1>إنجازاتي</h1><p id="achievementWelcome"></p></div>
+        <div class="achievement-summary glass-card"><div class="progress-ring" id="progressRing"><span id="progressPercent">0%</span></div><div><span class="eyebrow">إنجاز اليوم</span><h2 id="achievementTitle">بداية مباركة</h2><p id="achievementCaption"></p></div><div class="achievement-stat"><b id="completedCount">0</b><span>مهمة مكتملة</span></div></div>
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">مسيرتك هذا الأسبوع</span><h2>خطوات ثابتة</h2></div></div><div id="weeklyProgress" class="weekly-progress"></div>
+        <div class="glass-card achievement-list"><h3>مهام اليوم</h3><div id="todayTaskList"></div></div>
+      </section>
+
+      <section class="page" id="page-suggestions">
+        <div class="page-heading"><span class="eyebrow">نطوّر التجربة معاً</span><h1>اقتراحاتك</h1><p>رأيك يساعدنا في جعل رفيق الصائم أقرب لاحتياجك.</p></div>
+        <form class="suggestion-form glass-card" id="suggestionForm"><label for="suggestionType">نوع الرسالة</label><select id="suggestionType"><option value="suggestion">اقتراح تطوير</option><option value="content">نقص في المحتوى</option><option value="issue">مشكلة تقنية</option></select><label for="suggestionText">رسالتك</label><textarea id="suggestionText" rows="5" required placeholder="اكتب اقتراحك أو ملاحظتك..."></textarea><button class="primary-button" type="submit">إرسال بأمان <span>←</span></button></form>
+        <div class="section-heading section-heading-spaced"><div><span class="eyebrow">وصلتنا منك</span><h2>اقتراحاتي السابقة</h2></div></div><div id="mySuggestions" class="reflection-entries"></div>
+      </section>
+
+      <section class="page" id="page-admin">
+        <div class="page-heading"><span class="eyebrow">إدارة المحتوى</span><h1>لوحة الأدمن</h1><p>إدارة محلية تجريبية. يلزم تأمين صلاحيات قاعدة البيانات قبل الإطلاق العام.</p></div>
+        <div id="adminLogin" class="glass-card admin-login"><span class="admin-lock">⌑</span><h2>دخول المشرف</h2><p>بيانات الدخول التجريبية تُضبط في app.js. الحماية الحقيقية تتطلب خادماً موثوقاً ومصادقة Supabase.</p><form id="adminLoginForm"><label class="sr-only" for="adminUsername">اسم المستخدم</label><input id="adminUsername" autocomplete="username" placeholder="اسم المستخدم" required><label class="sr-only" for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور" required><button class="primary-button" type="submit">دخول لوحة الإدارة</button></form><small>بيانات العرض الافتراضية: admin / ChangeMe-Now. غيّرها في app.js؛ لا تضع مفاتيح service_role في المتصفح.</small></div>
+        <div id="adminDashboard" hidden>
+          <div class="admin-warning">تنبيه أمني: رمز الدخول في واجهة المتصفح للعرض التجريبي فقط. استخدم مصادقة وصلاحيات موثوقة على الخادم قبل نشر لوحة الإدارة.</div>
+          <div class="admin-tabs"><button class="filter-chip active" data-admin-tab="lesson">الدروس والفيديوهات</button><button class="filter-chip" data-admin-tab="daily">محتوى اليوم</button><button class="filter-chip" data-admin-tab="adhkar">إضافة ذكر</button><button class="filter-chip" data-admin-tab="suggestions">الاقتراحات</button><button class="filter-chip" data-admin-tab="users">المستخدمون</button><button class="filter-chip" data-admin-tab="achievements">الإنجازات</button></div>
+          <div class="admin-pane active" id="admin-pane-lesson"><form class="admin-form glass-card" id="adminLessonForm"><h2>إضافة درس أو فيديو</h2><label>عنوان الدرس<input name="title" required></label><label>الداعية<select name="teacherId" id="adminTeacher"></select></label><label>الشهر الهجري<select name="month"><option value="Rajab">رجب</option><option value="Sha'ban">شعبان</option><option value="Ramadan">رمضان</option></select></label><div class="form-grid"><label>اليوم الهجري<input name="day" type="number" min="1" max="30" value="3" required></label><label>الأسبوع<input name="week" type="number" min="1" max="5" value="1" required></label></div><label>رابط يوتيوب<input name="url" type="url" placeholder="https://youtu.be/..." required></label><label>ملخص الدرس<textarea name="summary" rows="3"></textarea></label><button class="primary-button" type="submit">حفظ الدرس</button></form><div class="admin-settings glass-card"><h2>الأسابيع المفتوحة</h2><p>الأسابيع المفتوحة حالياً تظهر دروسها عند حلول تاريخها الهجري.</p><div class="week-toggles" id="adminWeekToggles"></div></div><div class="glass-card admin-table-wrap admin-video-list-wrap"><h2>الفيديوهات المسجلة</h2><div id="adminVideoList"></div></div></div>
+          <div class="admin-pane" id="admin-pane-daily"><form class="admin-form glass-card" id="dailyContentForm"><h2>تعديل محتوى اليوم</h2><label>التذكرة الإيمانية<textarea name="verse" rows="2"></textarea></label><label>المصدر<input name="source"></label><label>شرح مختصر<textarea name="explanation" rows="3"></textarea></label><label>تحدّي العمل الصالح<input name="deedTitle"></label><label>تفاصيل التحدّي<textarea name="deedDescription" rows="2"></textarea></label><button class="primary-button" type="submit">حفظ محتوى اليوم</button></form></div>
+          <div class="admin-pane" id="admin-pane-adhkar"><form class="admin-form glass-card" id="adminAdhkarForm"><h2>إضافة ذكر</h2><label>نص الذكر<textarea name="text" rows="3" required></textarea></label><label>التكرار المطلوب<input name="count" type="number" min="1" max="100" value="3"></label><label>القسم<select name="category"><option value="morning">الصباح</option><option value="evening">المساء</option><option value="sleep">قبل النوم</option><option value="after-prayer">بعد الصلاة</option></select></label><label>المصدر<input name="source" placeholder="المصدر إن توفر"></label><button class="primary-button" type="submit">أضف الذكر</button></form></div>
+          <div class="admin-pane" id="admin-pane-suggestions"><div class="glass-card admin-table-wrap"><h2>اقتراحات المستخدمين</h2><div id="adminSuggestions"></div></div></div>
+          <div class="admin-pane" id="admin-pane-users"><div class="glass-card admin-table-wrap"><h2>المستخدمون المسجلون</h2><div id="adminUsers"></div></div></div>
+          <div class="admin-pane" id="admin-pane-achievements"><div class="glass-card admin-table-wrap"><h2>إنجازات المستخدمين على هذا الجهاز</h2><div id="adminAchievements"></div></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <dialog class="registration-dialog" id="registrationDialog">
+    <div class="registration-art"><span>۞</span><p>كل رحلة عظيمة<br>تبدأ بخطوة</p></div>
+    <form class="registration-form" id="registrationForm">
+      <span class="eyebrow">مرحباً بك في رفيق الصائم</span><h2>لنبدأ رحلتك معاً</h2><p>أخبرنا باسمك وعمرك لنخاطبك بما يليق بك. تُحفظ بياناتك محلياً ويمكن مزامنتها مع قاعدة البيانات عند إعدادها.</p>
+      <label for="fullName">الاسم الرباعي</label><input id="fullName" name="name" autocomplete="name" placeholder="مثال: محمد أحمد علي حسن" required minlength="4">
+      <label for="userAge">العمر</label><input id="userAge" name="age" type="number" min="5" max="120" inputmode="numeric" placeholder="عمرك بالسنوات" required>
+      <button class="primary-button" type="submit">ابدأ رحلتك <span>←</span></button>
+      <small>لا نطلب بريدك الإلكتروني أو كلمة المرور.</small>
+    </form>
+  </dialog>
+  <dialog class="profile-dialog" id="profileDialog"><form id="profileEditForm" class="registration-form"><button type="button" class="dialog-close" data-close-dialog>×</button><span class="eyebrow">بيانات رحلتك</span><h2>تعديل الملف الشخصي</h2><label for="editName">الاسم الرباعي</label><input id="editName" name="name" required minlength="4"><label for="editAge">العمر</label><input id="editAge" name="age" type="number" min="5" max="120" required><button class="primary-button" type="submit">حفظ التعديلات</button></form></dialog>
+</body>
+</html>

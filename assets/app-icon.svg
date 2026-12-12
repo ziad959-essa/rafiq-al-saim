@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#153c41"/>
+      <stop offset="1" stop-color="#07171d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#f0d99e"/>
+      <stop offset="1" stop-color="#b38d49"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M256 64 424 160v192l-168 96L88 352V160z" fill="none" stroke="url(#gold)" stroke-width="8" opacity=".8"/>
+  <path d="M256 104 388 180v152l-132 76-132-76V180z" fill="none" stroke="#54d6c3" stroke-width="3" opacity=".48"/>
+  <text x="256" y="315" text-anchor="middle" fill="url(#gold)" font-size="214" font-family="serif">ر</text>
+</svg>

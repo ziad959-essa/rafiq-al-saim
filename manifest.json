@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "رفيق الصائم — خطوة للجنة",
+  "short_name": "رفيق الصائم",
+  "description": "رفيقك الإيماني للاستعداد لرمضان ومتابعة الأذكار والورد اليومي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071226",
+  "theme_color": "#071226",
+  "icons": [
+    {
+      "src": "assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
