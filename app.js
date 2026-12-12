@@ -25,7 +25,7 @@ const TASK_SCHEDULE = {"adhkar-morning":300,quran:420,deed:600,lesson:720,"adhka
 const PRAYERS = [["Fajr","الفجر"],["Sunrise","الشروق"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
 let db = null, adhkarTab = "morning", prayerList = [], ytPromise = null, installPrompt = null, lastTimeAdhkarCategory = null, lastTimePrayerStatusKey = null, prayerReminderStatus = "", prayerReminderTimer = null;
 let quranPlanRequest = 0, surahRequest = 0, surahAudioRequest = 0, dailyPageRequest = 0, tafsirRequest = 0, dailyAudioRequest = 0, dailyAudioLoading = false;
-let dailyPageAyahs = [], dailyPageLoadedNumber = 0, dailyAudioPages = [], dailyAudioPlaylist = [], dailyAudioIndex = 0, dailyAudioPlayerIndex = 0;
+let dailyPageAyahs = [], dailyPageLoadedNumber = 0, dailyAudioPages = [], dailyAudioPlaylist = [], dailyAudioIndex = 0;
 
 function get(key, fallback) { try { const v=localStorage.getItem(key); return v===null?fallback:JSON.parse(v); } catch(e) { console.error("تعذر قراءة التخزين المحلي",key,e); return fallback; } }
 function put(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch(e) { console.error("تعذر الحفظ",key,e); toast("تعذر الحفظ على هذا الجهاز. تحقق من مساحة التخزين."); return false; } }
@@ -439,7 +439,7 @@ async function updateDailyQuranPortion(){
 }
 function updateQuranDone(){if(!$("#quranCompleteButton"))return;$("#quranCompleteButton").classList.toggle("is-complete",done("quran"));$("#quranCompleteText").textContent=done("quran")?"تمّ الورد بحمد الله":"أتممت ورد اليوم"}
 function stopDailyWirdAudio(){
- dailyAudioRequest++;dailyAudioPlaylist=[];dailyAudioIndex=0;dailyAudioPlayerIndex=0;dailyAudioLoading=false;
+ dailyAudioRequest++;dailyAudioPlaylist=[];dailyAudioIndex=0;dailyAudioLoading=false;
  [$("#quranAudio"),$("#quranAudioNext")].forEach(audio=>{audio.pause();audio.onended=null;audio.onerror=null;audio.removeAttribute("src");audio.load()});
  $("#dailyWirdAudioButton").disabled=false;$("#dailyWirdAudioButton").textContent="تشغيل ورد اليوم كاملاً";
  $("#dailyAudioStatus").textContent="تبدأ التلاوة بالفاتحة ثم تتابع صفحات الورد بالترتيب."
@@ -549,7 +549,7 @@ function waitForAudioReady(audio){
 async function playDailyWirdAudio(){
  if(!dailyAudioPages.length){toast("لم يُحدَّد نطاق صفحات ورد اليوم بعد.");return}
  if(dailyAudioLoading)return;
- const players=[$("#quranAudio"),$("#quranAudioNext")],audio=players[dailyAudioPlayerIndex],reciter=D.reciters[Number($("#reciterSelect").value)||0],edition=reciter?.edition||D.reciterEditions?.[reciter?.server];
+ const players=[$("#quranAudio")],audio=players[0],reciter=D.reciters[Number($("#reciterSelect").value)||0],edition=reciter?.edition||D.reciterEditions?.[reciter?.server];
  const button=$("#dailyWirdAudioButton"),status=$("#dailyAudioStatus");
  if(dailyAudioPlaylist.length){
   if(audio.paused){
@@ -567,7 +567,7 @@ async function playDailyWirdAudio(){
  }
  const request=++dailyAudioRequest;
  players.forEach(player=>{player.pause();player.onended=null;player.onerror=null;player.removeAttribute("src");player.load()});
- dailyAudioPlayerIndex=0;dailyAudioPlaylist=[];dailyAudioIndex=0;
+ dailyAudioPlaylist=[];dailyAudioIndex=0;
  dailyAudioLoading=true;button.disabled=true;button.textContent="جارٍ تجهيز التلاوة…";status.textContent="جارٍ تجهيز تلاوة ورد اليوم كاملة.";
  try{
   const pageResponses=await Promise.all(dailyAudioPages.map(async page=>{
@@ -595,11 +595,11 @@ async function playDailyWirdAudio(){
   const playCurrentTrack=async()=>{
    if(request!==dailyAudioRequest)return;
    if(dailyAudioIndex>=dailyAudioPlaylist.length){
-    players.forEach(clearPlayer);dailyAudioPlayerIndex=0;dailyAudioIndex=0;dailyAudioPlaylist=[];
+    players.forEach(clearPlayer);dailyAudioIndex=0;dailyAudioPlaylist=[];
     button.disabled=false;
     button.textContent="تشغيل ورد اليوم كاملاً";status.textContent="اكتملت تلاوة ورد اليوم.";toast("انتهت تلاوة ورد اليوم، بارك الله فيك.","success");return
    }
-   const current=players[dailyAudioPlayerIndex],next=players[1-dailyAudioPlayerIndex],track=dailyAudioPlaylist[dailyAudioIndex];
+   const current=players[0],track=dailyAudioPlaylist[dailyAudioIndex];
    button.disabled=true;button.textContent="جارٍ تجهيز المقطع الصوتي…";
    let triedFallback=false;
    const startFallback=error=>{
@@ -617,17 +617,10 @@ async function playDailyWirdAudio(){
     current.onended=null;current.onerror=null;
     dailyAudioIndex++;
     if(dailyAudioIndex>=dailyAudioPlaylist.length){playCurrentTrack();return}
-    dailyAudioPlayerIndex=1-dailyAudioPlayerIndex;
     playCurrentTrack()
    };
    current.onerror=()=>{if(triedFallback)failPlayback(current.error);else startFallback(current.error)};
    if(!current.src||current.src!==track.url){current.src=track.url;current.load()}
-   const nextIndex=dailyAudioIndex+1;
-   if(nextIndex<dailyAudioPlaylist.length){
-    const nextTrack=dailyAudioPlaylist[nextIndex];
-    next.pause();next.onended=null;next.onerror=null;
-    if(next.src!==nextTrack.url){next.src=nextTrack.url;next.load()}
-   }else clearPlayer(next);
    try{
     await waitForAudioReady(current);
     if(request!==dailyAudioRequest)return;
